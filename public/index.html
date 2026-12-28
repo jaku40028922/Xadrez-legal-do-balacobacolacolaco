@@ -1,0 +1,26 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XequeJá — xadrez online e análise grátis</title>
+<meta name="description" content="Jogue xadrez online de 1, 3, 5 e 10 minutos e analise suas partidas de graça.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><b>XequeJá</b><a href="privacidade.html">Privacidade</a></header>
+<main>
+ <section id="stage">
+  <div class="who"><span id="nTop">Adversário</span><time id="cTop">–</time></div>
+  <div id="boardrow"><div id="bar" hidden><i></i></div><div id="board" aria-label="Tabuleiro"></div></div>
+  <div class="who"><span id="nBot">Você</span><time id="cBot">–</time></div>
+ </section>
+ <aside>
+  <h1 id="status" aria-live="polite">Escolha o ritmo e jogue</h1>
+  <div id="times"><button data-m="1">1 min</button><button data-m="3">3 min</button><button data-m="5">5 min</button><button data-m="10">10 min</button></div>
+  <div class="row"><button id="bot">Jogar contra o computador</button><select id="level" aria-label="Nível"><option value="0">Fácil</option><option value="6" selected>Médio</option><option value="20">Difícil</option></select></div>
+  <div class="row" id="actions" hidden><button id="draw">Propor empate</button><button id="resign">Desistir</button></div>
+  <button id="analyze" class="main" hidden>Analisar partida grátis</button>
+  <div id="report"></div>
+  <ol id="moves"></ol>
+  <details><summary>Analisar um PGN</summary><textarea id="pgn" rows="4" placeholder="Cole o PGN aqui"></textarea><button id="load">Carregar PGN</button></details>
+  <div class="ad">Espaço para anúncio</div>
+ </aside>
+</main>
+<div class="ad wide">Espaço para anúncio</div>
+<script src="/socket.io/socket.io.js"></script><script type="module" src="app.js"></script></body></html>
