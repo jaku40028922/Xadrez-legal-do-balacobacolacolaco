@@ -11,13 +11,16 @@ app.get('/lib/chess.js',(q,r)=>r.sendFile(nm('chess.js/dist/esm/chess.js')));
 
 const TIMES=[1,3,5,10],queue={},games=new Map(),byPlayer=new Map(),perIp=new Map();
 const clocks=g=>{const c={...g.clock};if(!g.over&&g.chess.history().length>1)c[g.chess.turn()]-=Date.now()-g.last;return c};
+const counts=()=>{const c={};for(const m of TIMES){c[m]=queue[m]?.connected?1:0;for(const g of games.values())if(!g.over&&g.min===m)c[m]+=2}return c};
+const tally=()=>io.emit('counts',counts());
+const clean=v=>String(typeof v==='string'?v:'').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().slice(0,16)||'Anônimo';
 const state=g=>({id:g.id,pgn:g.chess.pgn(),clock:clocks(g),over:g.over,running:!g.over&&g.chess.history().length>1,offer:g.offer});
 const send=g=>io.to(g.id).emit('state',state(g));
 function end(g,result,reason){
   if(g.over)return;
   g.clock=clocks(g);g.over={result,reason};clearTimeout(g.timer);send(g);
   g.players.forEach(p=>byPlayer.delete(p));
-  setTimeout(()=>games.delete(g.id),60000);
+  setTimeout(()=>games.delete(g.id),60000);tally();
 }
 function arm(g){
   clearTimeout(g.timer);
@@ -43,22 +46,25 @@ io.on('connection',s=>{
   const mine=()=>games.get(byPlayer.get(me));
   const color=g=>g.players[0]===me?'w':'b';
   const old=mine();
-  if(old){s.join(old.id);s.emit('start',{color:color(old),min:old.min});s.emit('state',state(old))}
+  if(old){s.join(old.id);s.emit('start',{color:color(old),names:old.names,again:true});s.emit('state',state(old))}
 
-  s.on('seek',min=>{
+  s.emit('counts',counts());
+  s.on('seek',(min,name)=>{
+    s.data.name=clean(name);
     if(!TIMES.includes(min)||mine())return;
     leaveQueue(s);
     const o=queue[min];
-    if(!o||!o.connected||o.data.me===me){queue[min]=s;return s.emit('waiting')}
+    if(!o||!o.connected||o.data.me===me){queue[min]=s;tally();return s.emit('waiting')}
     delete queue[min];leaveQueue(o);
     const pair=Math.random()<.5?[[s,me],[o,o.data.me]]:[[o,o.data.me],[s,me]];
-    const g={id:crypto.randomUUID(),min,chess:new Chess(),players:pair.map(p=>p[1]),clock:{w:min*60000,b:min*60000},last:Date.now(),over:null,offer:null};
+    const names={w:pair[0][0].data.name,b:pair[1][0].data.name};
+    const g={names,id:crypto.randomUUID(),min,chess:new Chess(),players:pair.map(p=>p[1]),clock:{w:min*60000,b:min*60000},last:Date.now(),over:null,offer:null};
     games.set(g.id,g);
-    pair.forEach(([sk,p],i)=>{byPlayer.set(p,g.id);sk.join(g.id);sk.emit('start',{color:'wb'[i],min})});
-    arm(g);send(g);
+    pair.forEach(([sk,p],i)=>{byPlayer.set(p,g.id);sk.join(g.id);sk.emit('start',{color:'wb'[i],names})});
+    arm(g);send(g);tally();
   });
   s.data.me=me;
-  s.on('cancel',()=>leaveQueue(s));
+  s.on('cancel',()=>{leaveQueue(s);tally()});
   s.on('move',m=>{
     const g=mine();
     if(!g||g.over||color(g)!==g.chess.turn()||!m||typeof m.from!=='string'||typeof m.to!=='string')return;
@@ -76,6 +82,6 @@ io.on('connection',s=>{
   s.on('resign',()=>{const g=mine();if(g)end(g,g.chess.history().length<2?'*':color(g)==='w'?'0-1':'1-0','desistência')});
   s.on('draw',()=>{const g=mine();if(!g||g.chess.history().length<2)return;
     if(g.offer&&g.offer!==color(g))end(g,'1/2-1/2','acordo');else{g.offer=color(g);send(g)}});
-  s.on('disconnect',()=>{leaveQueue(s);perIp.set(ip,perIp.get(ip)-1);if(!perIp.get(ip))perIp.delete(ip)});
+  s.on('disconnect',()=>{leaveQueue(s);tally();perIp.set(ip,perIp.get(ip)-1);if(!perIp.get(ip))perIp.delete(ip)});
 });
 srv.listen(process.env.PORT||3000,()=>console.log('no ar'));

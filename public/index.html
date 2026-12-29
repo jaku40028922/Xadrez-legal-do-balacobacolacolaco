@@ -12,7 +12,8 @@
  </section>
  <aside>
   <h1 id="status" aria-live="polite">Escolha o ritmo e jogue</h1>
-  <div id="times"><button data-m="1">1 min</button><button data-m="3">3 min</button><button data-m="5">5 min</button><button data-m="10">10 min</button></div>
+  <input id="name" maxlength="16" placeholder="Digite seu nome" aria-label="Seu nome">
+  <div id="times"><button data-m="1">1 min<small aria-label="jogando">👤 <span id="n1">0</span></small></button><button data-m="3">3 min<small aria-label="jogando">👤 <span id="n3">0</span></small></button><button data-m="5">5 min<small aria-label="jogando">👤 <span id="n5">0</span></small></button><button data-m="10">10 min<small aria-label="jogando">👤 <span id="n10">0</span></small></button></div>
   <div class="row"><button id="bot">Jogar contra o computador</button><select id="level" aria-label="Nível"><option value="0">Fácil</option><option value="6" selected>Médio</option><option value="20">Difícil</option></select></div>
   <div class="row" id="actions" hidden><button id="draw">Propor empate</button><button id="resign">Desistir</button></div>
   <button id="analyze" class="main" hidden>Analisar partida grátis</button>
@@ -22,5 +23,6 @@
   <div class="ad">Espaço para anúncio</div>
  </aside>
 </main>
+<div id="vs" hidden aria-live="assertive"><div id="vsTop"><small>Adversário</small><b></b><span></span></div><em>VS</em><div id="vsBot"><small>Você</small><b></b><span></span></div></div>
 <div class="ad wide">Espaço para anúncio</div>
 <script src="/socket.io/socket.io.js"></script><script type="module" src="app.js"></script></body></html>
