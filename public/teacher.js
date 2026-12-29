@@ -21,8 +21,21 @@ function explain(){
   if(mood==='bad'){const r=new Chess(m.after).moves({verbose:true}).find(x=>x.to===m.to&&x.captured);if(r)tip+=` Cuidado: a peça em ${m.to} pode ser capturada.`}
   return {mood,text:`${pick(t[mood],view)} ${act} ${m.san.includes('#')?'Fim de papo.':WHY[g]}${tip}`};
 }
-function face(){const t=T[who];
-  $('avatar').innerHTML=`<svg viewBox="0 0 120 130" role="img" aria-label="${t.n}"><g class="arm"><path d="M92 108l18-34" stroke="${t.coat}" stroke-width="13" stroke-linecap="round"/><circle cx="111" cy="70" r="9" fill="${t.skin}"/></g><path d="M18 130q4-42 42-42t42 42z" fill="${t.coat}"/><g class="head"><circle cx="60" cy="56" r="34" fill="${t.skin}"/><path d="M27 52q0-32 33-32t33 32q-12-20-33-18t-33 18z" fill="${t.hair}"/><g class="eyes" fill="#1d1a31"><circle cx="49" cy="55" r="3.5"/><circle cx="71" cy="55" r="3.5"/></g>${t.extra}<ellipse class="mouth" cx="60" cy="77" rx="9" ry="3" fill="#7a2638"/></g></svg>`}
+function face(){const t=T[who],bot=who==='clank';
+  const shade=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+  const arm=(cls,d,x)=>`<g class="arm ${cls}"><path d="${d}" fill="none" stroke="${t.coat}" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(${x} 150)"><circle r="10" fill="${t.skin}"/><path d="M-6-6v-8M0-8v-9M6-6v-8" stroke="${t.skin}" stroke-width="5" stroke-linecap="round"/></g></g>`;
+  $('avatar').innerHTML=`<svg viewBox="0 0 200 200" role="img" aria-label="${t.n}">
+  <defs><radialGradient id="lit" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></radialGradient></defs>
+  <circle cx="100" cy="100" r="88" fill="${t.coat}" opacity=".2"/><ellipse cx="100" cy="194" rx="66" ry="6" fill="#0005"/>
+  <g class="body">${shade('M52 195q2-68 48-68t48 68z',t.coat)}${shade('M52 195q2-68 48-68t48 68z','url(#lit)')}${shade('M82 130l18 24 18-24z','#f6f1ff')}${shade('M95 138h10l5 26-10 10-10-10z',who==='zuleide'?'#ffc857':'#2b2748')}
+  <rect x="89" y="112" width="22" height="24" rx="8" fill="${t.skin}"/>
+  <g class="head">${bot?'':`<circle cx="57" cy="80" r="10" fill="${t.skin}"/><circle cx="143" cy="80" r="10" fill="${t.skin}"/>`}
+  <g transform="translate(16 20) scale(1.4)"><circle cx="60" cy="56" r="34" fill="${t.skin}"/><circle cx="60" cy="56" r="34" fill="url(#lit)"/>${shade('M27 52q0-32 33-32t33 32q-12-20-33-18t-33 18z',t.hair)}
+  ${bot?'':`<g class="eyes"><ellipse cx="49" cy="55" rx="5.5" ry="6" fill="#fff"/><ellipse cx="71" cy="55" rx="5.5" ry="6" fill="#fff"/><g class="iris" fill="#1d1a31"><circle cx="49" cy="56" r="3"/><circle cx="71" cy="56" r="3"/></g></g><path d="M60 59q5 8-1 9" fill="none" stroke="#0004" stroke-width="2" stroke-linecap="round"/><g fill="#ff5d7a" opacity=".3"><circle cx="39" cy="68" r="5"/><circle cx="81" cy="68" r="5"/></g>`}
+  ${t.extra}
+  <g stroke="${bot?'#4ff0d0':who==='zuleide'?'#8d86a8':t.hair}" stroke-width="3.5" stroke-linecap="round"><path class="brow l" d="M42 44q7-4 13 0"/><path class="brow r" d="M65 44q6-4 13 0"/></g>
+  <path class="smile" d="M49 74q11 10 22 0" fill="none" stroke="#7a2638" stroke-width="3" stroke-linecap="round"/><path class="frown" d="M50 80q10-9 20 0" fill="none" stroke="#7a2638" stroke-width="3" stroke-linecap="round"/><ellipse class="mouth" cx="60" cy="77" rx="8" ry="4" fill="#7a2638"/></g></g>
+  ${arm('left','M66 150Q40 160 42 150',42)}${arm('right','M134 150Q160 160 158 150',158)}</g></svg>`}
 let timer;
 function say(){
   const box=$('coach'),{mood,text}=explain();

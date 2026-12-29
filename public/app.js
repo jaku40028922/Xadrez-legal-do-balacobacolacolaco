@@ -9,6 +9,7 @@ for(const f of F)for(let r=1;r<9;r++){const b=document.createElement('button'),s
 const atView=()=>{const c=new Chess();game.history().slice(0,view).forEach(m=>c.move(m));return c};
 
 function render(){
+  drawArrows();
   const c=atView(),h=c.history({verbose:true}),last=h.at(-1);
   const want=c.board().flat().filter(Boolean),next=new Map(),free=new Map(pieces);
   // primeiro peças paradas, depois as que andaram (mesma cor e tipo)
@@ -44,11 +45,36 @@ async function tryMove(from,to){
   if(mode==='online')socket.emit('move',{from,to,promotion});else botTurn();
   return true;
 }
-let down=null;
-board.addEventListener('pointerdown',async e=>{const s=e.target.dataset?.s;if(!s||!playable())return;
+// arrastar peças e desenhar setas
+let drag=null,arrowFrom=null,arrows=new Set();
+const layer=document.createElementNS('http://www.w3.org/2000/svg','svg');layer.setAttribute('viewBox','0 0 8 8');layer.id='arrows';board.append(layer);
+const squareAt=e=>document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.classList.contains('sq')&&board.contains(x))?.dataset.s;
+const center=q=>{let x=F.indexOf(q[0]),y=8-q[1];if(me==='b'){x=7-x;y=7-y}return [x+.5,y+.5]};
+function drawArrows(){layer.innerHTML=[...arrows].map(k=>{const [f,t]=k.split('-'),p=center(f),q=center(t),dx=Math.abs(q[0]-p[0]),dy=Math.abs(q[1]-p[1]);
+  const pts=[p];if(dx*dy===2)pts.push(dx>dy?[q[0],p[1]]:[p[0],q[1]]); // cavalo faz L
+  const [ax,ay]=pts.at(-1),ang=Math.atan2(q[1]-ay,q[0]-ax),at=(d,o)=>[q[0]-d*Math.cos(ang)-o*Math.sin(ang),q[1]-d*Math.sin(ang)+o*Math.cos(ang)];
+  return `<g data-a="${k}"><polyline points="${[...pts,at(.38,0)].join(' ')}"/><polygon points="${[q,at(.45,.28),at(.45,-.28)].join(' ')}"/></g>`}).join('')}
+board.addEventListener('contextmenu',e=>e.preventDefault());
+board.addEventListener('pointerdown',async e=>{
+  const s=squareAt(e);if(!s)return;
+  if(e.button===2){arrowFrom=s;board.setPointerCapture(e.pointerId);return}
+  if(e.button!==0)return;
+  e.preventDefault();arrows.clear();drawArrows();
+  if(!playable())return;
   if(sel&&await tryMove(sel,s))return;
-  sel=game.get(s)?.color===me?s:null;down=sel;render();if(e.target.hasPointerCapture?.(e.pointerId))e.target.releasePointerCapture(e.pointerId)});
-board.addEventListener('pointerup',e=>{const s=e.target.dataset?.s;if(down&&s&&s!==down)tryMove(down,s);down=null});
+  sel=game.get(s)?.color===me?s:null;render();
+  if(sel){drag={from:s,o:pieces.get(s),x:e.clientX,y:e.clientY,moved:false};board.setPointerCapture(e.pointerId)}
+});
+board.addEventListener('pointermove',e=>{if(!drag)return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return;
+  drag.moved=true;const r=board.getBoundingClientRect(),h=r.width/16,el=drag.o.el;el.classList.add('drag');
+  el.style.transform=`translate(${e.clientX-r.left-h}px,${e.clientY-r.top-h}px)`});
+const drop=()=>{const d=drag;drag=null;if(d){d.o.el.classList.remove('drag');d.o.el.style.transform=xy(d.from)}return d};
+board.addEventListener('pointerup',async e=>{const s=squareAt(e);
+  if(e.button===2){const f=arrowFrom;arrowFrom=null;if(f&&s&&f!==s){const k=f+'-'+s;arrows.has(k)?arrows.delete(k):arrows.add(k);drawArrows()}return}
+  const d=drag;if(!d)return;drag=null;d.o.el.classList.remove('drag');
+  if(!(d.moved&&s&&s!==d.from&&playable()&&await tryMove(d.from,s)))render()});
+board.addEventListener('pointercancel',()=>{arrowFrom=null;drop()});
 board.addEventListener('keydown',e=>{const s=e.target.dataset?.s;if(!s||!playable()||!['Enter',' '].includes(e.key))return;e.preventDefault();
   if(sel)tryMove(sel,s).then(ok=>{if(!ok){sel=game.get(s)?.color===me?s:null;render()}});else{sel=game.get(s)?.color===me?s:null;render()}});
 
@@ -68,7 +94,7 @@ async function botTurn(){
   const follow=view===game.history().length;
   game.move({from:best.slice(0,2),to:best.slice(2,4),promotion:best[4]});if(follow)view++;render();botTurn();
 }
-function reset(m,color){grades=[];evals=[];job++;botW?.terminate();botW=null;mode=m;me=color;game=new Chess();view=0;sel=null;clock=null;running=false;
+function reset(m,color){drag?.o.el.classList.remove('drag');drag=null;arrows.clear();grades=[];evals=[];job++;botW?.terminate();botW=null;mode=m;me=color;game=new Chess();view=0;sel=null;clock=null;running=false;
   $('report').textContent='';$('bar').hidden=true;$('analyze').hidden=true;$('actions').hidden=m==='idle';$('draw').hidden=m!=='online';
   $('nTop').textContent=m==='bot'?'Computador':'Adversário';render();tick()}
 function finish(t){mode='over';running=false;status(t);$('actions').hidden=true;$('analyze').hidden=game.history().length<2}
