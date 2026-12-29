@@ -17,6 +17,7 @@
   <div class="row"><button id="bot">Jogar contra o computador</button><select id="level" aria-label="Nível"><option value="0">Fácil</option><option value="6" selected>Médio</option><option value="20">Difícil</option></select></div>
   <div class="row" id="actions" hidden><button id="draw">Propor empate</button><button id="resign">Desistir</button></div>
   <button id="analyze" class="main" hidden>Analisar partida grátis</button>
+  <section id="coach" hidden><div id="bubble" aria-live="polite"></div><div id="avatar"></div><div class="row"><select id="pick" aria-label="Professor"></select><button id="mute" aria-label="Ligar ou desligar voz"></button></div><div class="row"><button id="prev" aria-label="Lance anterior">◀</button><button id="play">▶ Aula completa</button><button id="next" aria-label="Próximo lance">▶</button></div></section>
   <div id="report"></div>
   <ol id="moves"></ol>
   <details><summary>Analisar um PGN</summary><textarea id="pgn" rows="4" placeholder="Cole o PGN aqui"></textarea><button id="load">Carregar PGN</button></details>
@@ -25,4 +26,4 @@
 </main>
 <div id="vs" hidden aria-live="assertive"><div id="vsTop"><small>Adversário</small><b></b><span></span></div><em>VS</em><div id="vsBot"><small>Você</small><b></b><span></span></div></div>
 <div class="ad wide">Espaço para anúncio</div>
-<script src="/socket.io/socket.io.js"></script><script type="module" src="app.js"></script></body></html>
+<script src="/socket.io/socket.io.js"></script><script type="module" src="app.js"></script><script type="module" src="teacher.js"></script></body></html>

@@ -28,6 +28,7 @@ function render(){
   if(g&&last){const e=badge(g);e.classList.add('big');e.style.transform=xy(last.to);board.append(e)}
   $('moves').replaceChildren(...game.history().map((m,i)=>{const li=document.createElement('li');li.textContent=(i%2?'':i/2+1+'. ')+m;if(grades[i])li.append(badge(grades[i]));li.className=i===view-1?'cur':'';li.onclick=()=>{view=i+1;sel=null;render()};return li}));
   if(grades.length&&evals[view]!==undefined)$('bar').firstChild.style.height=win(evals[view])+'%';
+  window.aula?.({view,grades,bests,history:game.history({verbose:true}),go:v=>{view=v;sel=null;render()}});
 }
 const GRADES={brilliant:['Brilhante','!!','#1baca6'],great:['Ótimo lance','!','#5b8bb0'],best:['Melhor lance','★','#8fb548'],excellent:['Excelente','👍\uFE0E','#8fb548'],good:['Bom','✓','#93ad89'],book:['Teórico','📖\uFE0E','#a88865'],inaccuracy:['Imprecisão','?!','#e8b73f'],mistake:['Erro','?','#e58f2a'],miss:['Chance perdida','✕','#ee6b55'],blunder:['Capivarada','??','#ca3431']};
 function badge(k){const [t,i,c]=GRADES[k],e=document.createElement('i');e.className='badge';e.textContent=i;e.style.background=c;e.title=t;return e}
@@ -94,7 +95,7 @@ $('load').onclick=()=>{if(mode==='online')return status('Termine a partida prime
   try{c.loadPgn($('pgn').value);if(!c.history().length||c.header().FEN)throw 0}catch{return status('PGN inválido. Cole uma partida completa.')}
   socket.emit('cancel');reset('idle','w');names={w:(c.header().White||'Brancas').slice(0,16),b:(c.header().Black||'Pretas').slice(0,16)};label();game=c;view=c.history().length;render();finish('Partida carregada')};
 
-let evals=[];
+let evals=[],bests=[];
 const win=cp=>100/(1+Math.exp(-0.00368*cp));
 const BOOK=['e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7','e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3','e4 e5 Nf3 Nc6 Bc4 Nf6','e4 e5 Nf3 Nc6 d4 exd4 Nxd4','e4 e5 Nf3 Nf6 Nxe5 d6','e4 e5 Nf3 d6 d4','e4 e5 Nc3 Nf6','e4 e5 f4','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4','e4 c5 Nf3 e6 d4','e4 c5 Nc3','e4 e6 d4 d5 Nc3','e4 e6 d4 d5 e5 c5','e4 c6 d4 d5 Nc3 dxe4','e4 c6 d4 d5 e5 Bf5','e4 d5 exd5 Qxd5 Nc3','e4 d6 d4 Nf6 Nc3 g6','d4 d5 c4 e6 Nc3 Nf6 Bg5','d4 d5 c4 c6 Nf3 Nf6','d4 d5 c4 dxc4','d4 d5 Bf4 Nf6 e3','d4 d5 Nf3 Nf6','d4 Nf6 c4 g6 Nc3 Bg7 e4 d6','d4 Nf6 c4 e6 Nc3 Bb4','d4 Nf6 c4 e6 Nf3 b6','c4 e5 Nc3 Nf6','c4 c5','Nf3 d5 g3','Nf3 Nf6 c4'].map(l=>l.split(' '));
 const V={p:1,n:3,b:3,r:5,q:9,k:99};
@@ -135,7 +136,7 @@ $('analyze').onclick=async()=>{
     if(loss<5)return 'good';
     if(i>0&&losses[i-1]>=10&&loss>=10&&after>=40)return 'miss';
     return loss<10?'inaccuracy':loss<20?'mistake':'blunder'});
-  grades=tags;evals=ev.map(e=>e.white);
+  grades=tags;evals=ev.map(e=>e.white);bests=ev.map(e=>e.best);
   const avg=a=>a.length?(a.reduce((x,y)=>x+y)/a.length).toFixed(1)+'%':'–',count=(c,k)=>tags.filter((t,i)=>t===k&&moves[i].color===c).length;
   const table=document.createElement('table');
   const row=(a,b,c,cls)=>{const tr=table.insertRow();if(cls)tr.className=cls;for(const v of [a,b,c])tr.insertCell().append(v)};
